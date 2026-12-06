@@ -2,7 +2,12 @@
 from app.db import get_connection
 
 
-def get_account_balance(account_number: str) -> dict:
+
+def get_account_balance(
+    account_number: str,
+    customer_id: int,
+) -> dict:
+
     with get_connection() as conn:
         with conn.cursor() as cur:
             cur.execute(
@@ -10,19 +15,23 @@ def get_account_balance(account_number: str) -> dict:
                 SELECT account_number, balance
                 FROM accounts
                 WHERE account_number = %s
+                  AND customer_id = %s
                 """,
-                (account_number,),
+                (account_number, customer_id),
             )
 
             account = cur.fetchone()
 
             if account is None:
-                return {"error": "Account not found"}
+                return {
+                    "error": "Account not found or access denied"
+                }
 
             return {
                 "account_number": account[0],
                 "balance": str(account[1]),
             }
+
 
 
 def get_customer_spending(customer_id: int) -> dict:

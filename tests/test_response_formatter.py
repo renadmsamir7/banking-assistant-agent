@@ -4,8 +4,11 @@ from unittest.mock import patch
 from app.response_formatter import answer_question
 
 
+TEST_TOKEN = "mock-test-token"
+
+
 def test_account_balance_formatting():
-    # Fake result from our banking tool
+
     fake_result = {
         "selected_tool": "get_account_balance",
         "result": {
@@ -14,22 +17,32 @@ def test_account_balance_formatting():
         },
     }
 
-    # Replace run_agent with our fake response
+    question = "What is my account balance?"
+
     with patch(
         "app.response_formatter.run_agent",
         return_value=fake_result,
-    ):
+    ) as mock_agent:
+
         answer = answer_question(
-            "What is the balance of account DEMO-0001?"
+            question,
+            TEST_TOKEN,
         )
 
-    # Check that the answer is exactly what we expect
+        mock_agent.assert_called_once_with(
+            question,
+            TEST_TOKEN,
+            None,
+        )
+
     assert answer == (
-        "The balance of account DEMO-0001 is 1,750.00."
+        "The balance of account DEMO-0001 "
+        "is 1,750.00."
     )
 
 
 def test_spending_history_formatting():
+
     fake_result = {
         "selected_tool": "get_customer_spending",
         "result": {
@@ -59,7 +72,8 @@ def test_spending_history_formatting():
         return_value=fake_result,
     ):
         answer = answer_question(
-            "Show the spending history for customer 1"
+            "Show me my spending history",
+            TEST_TOKEN,
         )
 
     assert "Shopping: 100.00" in answer
@@ -69,6 +83,7 @@ def test_spending_history_formatting():
 
 
 def test_bank_policy_answer():
+
     fake_result = {
         "selected_tool": "ask_bank_policy",
         "result": {
@@ -85,9 +100,26 @@ def test_bank_policy_answer():
         return_value=fake_result,
     ):
         answer = answer_question(
-            "What is the card dispute deadline?"
+            "What is the card dispute deadline?",
+            TEST_TOKEN,
         )
 
     assert "30 days" in answer
-    assert "bank-policy.pdf, page 8" in answer
+    assert "[Source 1]" in answer
+    assert "page 8" in answer
 
+
+def test_authentication_error_formatting():
+
+    with patch(
+        "app.response_formatter.run_agent",
+        return_value={
+            "error": "Authentication required"
+        },
+    ):
+        answer = answer_question(
+            "What is my balance?",
+            TEST_TOKEN,
+        )
+
+    assert answer == "Sorry, Authentication required."
